@@ -211,6 +211,7 @@ function detectIntent(text) {
   const value = text.toLowerCase();
   if (/\b(hi|hello|hey|good morning|good afternoon)\b/.test(value) && value.length < 45) return 'greeting';
   if (/\b(plan|schedule|timetable|study plan|exam prep|prepare for|preparation)\b/.test(value)) return 'study-plan';
+  if (/\b(change|update|adjust)\b.*\b(hours?|time)\b/.test(value)) return 'change-hours';
   if (/\b(overwhelm|stressed|stress|anxious|procrastinat|can't start|cannot start|too much|burned out|burnt out)\b/.test(value)) return 'overwhelmed';
   if (/\b(study|explain|remember|revise|revision|understand|learn|topic|subject|practice|tips)\b/.test(value)) return 'study-help';
   if (/\b(clear|reset|start over|new chat)\b/.test(value)) return 'reset';
@@ -242,7 +243,7 @@ function nextMissingSlot() {
 function promptForSlot(slot) {
   if (slot === 'course') return "Sure — let's make a realistic plan. What subject or course is the exam for?";
   if (slot === 'date') return `Got it: ${state.context.slots.course}. When is the exam? A date like “Dec 20” or “in 12 days” works.`;
-  return `When is the exam? ${new Date(`${state.context.slots.examDate}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} — noted. How many hours a day can you realistically study?`;
+  return 'How many hours a day can you realistically study?';
 }
 
 function buildPlan(slots) {
@@ -313,6 +314,13 @@ function reply(text) {
   if (intent === 'greeting') {
     addMessage('bot', 'Hey! What would make today feel a little easier — a study plan, a topic breakdown, or a way to get started?');
     setSuggestions(initialSuggestions);
+    return;
+  }
+  if (intent === 'change-hours' && state.plan) {
+    state.context.slots = { course: state.plan.course, examDate: state.plan.examDate };
+    state.context.pending = 'study-plan';
+    addMessage('bot', promptForSlot('hours'));
+    setSuggestions(['1 hour a day', '2 hours a day']);
     return;
   }
   if (intent === 'study-plan') {
